@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100">
+    <nav class="bg-white shadow-lg mb-8">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <span class="font-semibold text-xl text-gray-800">Restaurant Manager</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-600">Welcome, <span sec:authentication="name"></span></span>
+                    <form th:action="@{/logout}" method="post" class="inline">
+                        <button type="submit" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="bg-white rounded-lg shadow p-8 text-center">
+            <i class="fas fa-utensils text-6xl text-blue-500 mb-4"></i>
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">Welcome to Restaurant Manager</h1>
+            <p class="text-gray-600 mb-8">Select an option from the menu to get started</p>
+            <div sec:authorize="hasRole('ADMIN')" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <a href="/admin/tables" class="bg-blue-500 text-white p-4 rounded hover:bg-blue-600">Manage Tables</a>
+                <a href="/admin/products" class="bg-green-500 text-white p-4 rounded hover:bg-green-600">Manage Products</a>
+                <a href="/admin/staff" class="bg-purple-500 text-white p-4 rounded hover:bg-purple-600">Manage Staff</a>
+                <a href="/admin/orders" class="bg-yellow-500 text-white p-4 rounded hover:bg-yellow-600">View Orders</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

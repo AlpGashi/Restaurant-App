@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Order Details</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+    <div th:fragment="content">
+        <div class="mb-4">
+            <a th:href="@{/waiter/tables/{id}(id=${order.restaurantTable.id})}" class="text-blue-600 hover:text-blue-800">&larr; Back to Table</a>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <h1 class="text-2xl font-bold text-gray-800 mb-4">Order #<span th:text="${order.id}"></span></h1>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 pb-4 border-b">
+                <div>
+                    <p class="text-gray-600"><strong>Table Number:</strong> <span th:text="${order.restaurantTable.tableNumber}" class="font-semibold"></span></p>
+                    <p class="text-gray-600"><strong>Customer Name:</strong> 
+                        <input type="text" id="customerName" th:value="${order.customerName}" class="border rounded px-2 py-1 ml-2">
+                    </p>
+                    <p class="text-gray-600"><strong>Waiter:</strong> <span th:text="${order.waiter.fullName}"></span></p>
+                </div>
+                <div>
+                    <p class="text-gray-600"><strong>Order Time:</strong> <span th:text="${#temporals.format(order.orderTime, 'yyyy-MM-dd HH:mm:ss')}"></span></p>
+                    <p class="text-gray-600"><strong>Status:</strong> 
+                        <select id="orderStatus" class="ml-2 px-2 py-1 border rounded">
+                            <option value="PENDING" th:selected="${order.status == 'PENDING'}">Pending</option>
+                            <option value="PREPARING" th:selected="${order.status == 'PREPARING'}">Preparing</option>
+                            <option value="COMPLETED" th:selected="${order.status == 'COMPLETED'}">Completed</option>
+                            <option value="PAID" th:selected="${order.status == 'PAID'}">Paid</option>
+                        </select>
+                    </p>
+                    <p class="text-gray-600"><strong>Special Instructions:</strong><br>
+                        <textarea id="specialInstructions" rows="2" class="w-full border rounded px-2 py-1 mt-1" th:text="${order.specialInstructions}"></textarea>
+                    </p>
+                </div>
+            </div>
+            
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Order Items</h2>
+            
+            <div class="overflow-x-auto mb-6">
+                <table class="min-w-full" id="itemsTable">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left">Product</th>
+                            <th class="px-4 py-3 text-left">Quantity</th>
+                            <th class="px-4 py-3 text-left">Unit Price</th>
+                            <th class="px-4 py-3 text-left">Subtotal</th>
+                            <th class="px-4 py-3 text-left">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderItemsBody">
+                        <tr th:each="item : ${order.items}" th:id="'itemRow_' + ${item.id}">
+                            <td class="px-4 py-3" th:text="${item.product.name}"></td>
+                            <td class="px-4 py-3">
+                                <input type="number" th:value="${item.quantity}" min="1" class="item-qty w-20 border rounded px-2 py-1" data-item-id="${item.id}" data-product-id="${item.product.id}">
+                            </td>
+                            <td class="px-4 py-3">$<span th:text="${item.product.price}"></span></td>
+                            <td class="px-4 py-3 item-subtotal">$<span th:text="${item.product.price * item.quantity}"></span></td>
+                            <td class="px-4 py-3">
+                                <button type="button" class="remove-item-btn bg-red-500 text-white px-2 py-1 rounded text-sm hover:bg-red-600" data-id="${item.id}">
+                                    <i class="fas fa-trash"></i> Remove
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+                <h3 class="font-bold text-gray-800 mb-3">Add New Item</h3>
+                <div class="flex gap-4 items-end">
+                    <div class="flex-1">
+                        <label class="block text-gray-600 text-sm mb-1">Select Product</label>
+                        <select id="newProductId" class="w-full border rounded px-3 py-2">
+                            <option th:each="product : ${products}" th:value="${product.id}" th:text="${product.name} + ' - $' + ${product.price}"></option>
+                        </select>
+                    </div>
+                    <div class="w-32">
+                        <label class="block text-gray-600 text-sm mb-1">Quantity</label>
+                        <input type="number" id="newQuantity" value="1" min="1" class="w-full border rounded px-3 py-2">
+                    </div>
+                    <div>
+                        <button type="button" id="addItemToOrderBtn" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-right text-xl font-bold pt-4 border-t">
+                Total Amount: $<span id="totalAmount" class="text-green-600"><span th:text="${order.totalAmount}"></span></span>
+            </div>
+            
+            <div class="mt-6 flex gap-3">
+                <button type="button" id="saveChangesBtn" class="bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-600">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+                <button type="button" id="downloadReceiptBtn" class="bg-green-500 text-white px-6 py-2 rounded hover:bg-green-600">
+                    <i class="fas fa-download"></i> Download Receipt (PDF)
+                </button>
+            </div>
+        </div>
+    </div>
+    
+   <script th:inline="javascript">
+    // IIFE – runs immediately because DOM is already ready
+    (function() {
+        // Thymeleaf will replace these placeholders with actual values
+        var orderId = /*[[${order.id}]]*/ 0;
+        var products = /*[[${products}]]*/ [];
+
+        function updateTotal() {
+            var total = 0;
+            var rows = document.querySelectorAll('#orderItemsBody tr');
+            rows.forEach(function(row) {
+                var subtotalCell = row.querySelector('.item-subtotal');
+                if (subtotalCell) {
+                    total += parseFloat(subtotalCell.innerText.replace('$', ''));
+                }
+            });
+            var totalSpan = document.getElementById('totalAmount');
+            if (totalSpan) totalSpan.innerHTML = total.toFixed(2);
+        }
+
+        function updateSubtotal(row) {
+            var qtyInput = row.querySelector('.item-qty');
+            if (!qtyInput) return;
+            var qty = parseInt(qtyInput.value);
+            var priceCell = row.cells[2];
+            var price = parseFloat(priceCell.innerText.replace('$', ''));
+            var subtotal = qty * price;
+            var subtotalCell = row.querySelector('.item-subtotal');
+            subtotalCell.innerHTML = '$' + subtotal.toFixed(2);
+            updateTotal();
+        }
+
+        function addItemToOrder() {
+            var productSelect = document.getElementById('newProductId');
+            var productId = productSelect.value;
+            var quantity = parseInt(document.getElementById('newQuantity').value);
+            var productName = productSelect.options[productSelect.selectedIndex].text;
+            var priceMatch = productName.match(/\$(\d+\.?\d*)/);
+            var price = priceMatch ? parseFloat(priceMatch[1]) : 0;
+            var cleanProductName = productName.split(' - $')[0];
+
+            var tbody = document.getElementById('orderItemsBody');
+            var newRow = tbody.insertRow();
+            var tempId = 'temp_' + Date.now();
+            newRow.id = 'itemRow_' + tempId;
+            newRow.innerHTML =
+                '<td class="px-4 py-3">' + cleanProductName + '</td>' +
+                '<td class="px-4 py-3"><input type="number" value="' + quantity + '" min="1" class="item-qty w-20 border rounded px-2 py-1" data-item-id="' + tempId + '" data-product-id="' + productId + '"></td>' +
+                '<td class="px-4 py-3">$' + price.toFixed(2) + '</td>' +
+                '<td class="px-4 py-3 item-subtotal">$' + (price * quantity).toFixed(2) + '</td>' +
+                '<td class="px-4 py-3"><button type="button" class="remove-item-btn bg-red-500 text-white px-2 py-1 rounded text-sm hover:bg-red-600" data-id="' + tempId + '"><i class="fas fa-trash"></i> Remove</button></td>';
+
+            document.getElementById('newQuantity').value = 1;
+            updateTotal();
+
+            // Attach listeners to the new row
+            var qtyInput = newRow.querySelector('.item-qty');
+            qtyInput.addEventListener('change', function() { updateSubtotal(newRow); });
+            var removeBtn = newRow.querySelector('.remove-item-btn');
+            removeBtn.addEventListener('click', function() { removeItemRow(tempId); });
+        }
+
+        function removeItem(itemId) {
+            if (confirm('Remove this item from the order?')) {
+                var row = document.getElementById('itemRow_' + itemId);
+                if (row) row.remove();
+                updateTotal();
+            }
+        }
+
+        function removeItemRow(tempId) {
+            var row = document.getElementById('itemRow_' + tempId);
+            if (row) row.remove();
+            updateTotal();
+        }
+
+        function saveChanges() {
+            var status = document.getElementById('orderStatus').value;
+            var customerName = document.getElementById('customerName').value;
+            var specialInstructions = document.getElementById('specialInstructions').value;
+
+            var updatedItems = [];
+            var rows = document.querySelectorAll('#orderItemsBody tr');
+            rows.forEach(function(row) {
+                var qtyInput = row.querySelector('.item-qty');
+                if (qtyInput) {
+                    var itemId = qtyInput.getAttribute('data-item-id');
+                    var productId = qtyInput.getAttribute('data-product-id');
+                    var quantity = parseInt(qtyInput.value);
+                    var isNew = itemId && itemId.toString().startsWith('temp_');
+                    updatedItems.push({
+                        id: isNew ? null : parseInt(itemId),
+                        productId: parseInt(productId),
+                        quantity: quantity
+                    });
+                }
+            });
+
+            fetch('/waiter/orders/update/' + orderId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: status,
+                    customerName: customerName,
+                    specialInstructions: specialInstructions,
+                    items: updatedItems
+                })
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    alert('Order updated successfully!');
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(function(error) {
+                console.error('Error:', error);
+                alert('Error saving changes');
+            });
+        }
+
+        function downloadReceiptAsPDF() {
+            fetch('/waiter/orders/receipt/' + orderId)
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    var itemsHtml = '';
+                    if (data.items && data.items.length > 0) {
+                        data.items.forEach(function(item) {
+                            itemsHtml +=
+                                '<tr>' +
+                                '<td style="padding: 8px; border-bottom: 1px solid #ddd;">' + item.product.name + '</td>' +
+                                '<td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: center;">' + item.quantity + '</td>' +
+                                '<td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">$' + item.product.price.toFixed(2) + '</td>' +
+                                '<td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">$' + (item.product.price * item.quantity).toFixed(2) + '</td>' +
+                                '</tr>';
+                        });
+                    }
+
+                    var receiptHtml = '<!DOCTYPE html><html><head><title>Receipt #' + data.order.id + '</title>' +
+                        '<style>' +
+                        'body { font-family: "Courier New", monospace; padding: 40px; max-width: 600px; margin: 0 auto; }' +
+                        '.receipt { border: 2px solid #333; padding: 30px; border-radius: 10px; }' +
+                        '.header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 20px; }' +
+                        '.header h1 { margin: 0; color: #2c3e50; font-size: 24px; }' +
+                        '.info { margin-bottom: 20px; }' +
+                        'table { width: 100%; border-collapse: collapse; margin: 20px 0; }' +
+                        'th { background-color: #f2f2f2; padding: 10px; text-align: left; }' +
+                        '.total { text-align: right; font-size: 18px; font-weight: bold; margin-top: 20px; padding-top: 10px; border-top: 2px solid #333; }' +
+                        '.footer { text-align: center; margin-top: 30px; padding-top: 15px; border-top: 1px dashed #ddd; color: #666; }' +
+                        '</style></head><body>' +
+                        '<div class="receipt">' +
+                        '<div class="header"><h1>🍕 RESTAURANT NAME</h1><p>123 Main Street, City</p><p>Tel: (555) 123-4567</p></div>' +
+                        '<div class="info">' +
+                        '<p><strong>Receipt #:</strong> ' + data.order.id + '</p>' +
+                        '<p><strong>Date:</strong> ' + new Date(data.date).toLocaleString() + '</p>' +
+                        '<p><strong>Table:</strong> ' + (data.order.restaurantTable ? data.order.restaurantTable.tableNumber : 'N/A') + '</p>' +
+                        '<p><strong>Customer:</strong> ' + (data.order.customerName || 'Walk-in Customer') + '</p>' +
+                        '<p><strong>Waiter:</strong> ' + (data.order.waiter ? data.order.waiter.fullName : 'N/A') + '</p>' +
+                        (data.order.specialInstructions ? '<p><strong>Special Instructions:</strong> ' + data.order.specialInstructions + '</p>' : '') +
+                        '</div>' +
+                        '<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>' + itemsHtml + '</tbody></table>' +
+                        '<div class="total">TOTAL: $' + data.order.totalAmount + '</div>' +
+                        '<div class="footer"><p>Thank you for dining with us!</p><p>🌟 Please come again 🌟</p></div>' +
+                        '</div></body></html>';
+
+                    // Create a temporary iframe to render the HTML for PDF generation
+                    var iframe = document.createElement('iframe');
+                    iframe.style.display = 'none';
+                    document.body.appendChild(iframe);
+                    var iframeDoc = iframe.contentWindow.document;
+                    iframeDoc.open();
+                    iframeDoc.write(receiptHtml);
+                    iframeDoc.close();
+
+                    // Wait a moment for the iframe to render, then generate PDF
+                    setTimeout(function() {
+                        html2pdf().set({
+                            margin: [0.5, 0.5, 0.5, 0.5],
+                            filename: 'receipt_' + data.order.id + '.pdf',
+                            image: { type: 'jpeg', quality: 0.98 },
+                            html2canvas: { scale: 2 },
+                            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+                        }).from(iframeDoc.body).save().then(function() {
+                            document.body.removeChild(iframe);
+                        });
+                    }, 500);
+                })
+                .catch(function(error) {
+                    console.error('Error:', error);
+                    alert('Error generating receipt');
+                });
+        }
+
+        // ========== Wire up all event listeners (no DOMContentLoaded needed) ==========
+        document.getElementById('addItemToOrderBtn').addEventListener('click', addItemToOrder);
+        document.getElementById('saveChangesBtn').addEventListener('click', saveChanges);
+        document.getElementById('downloadReceiptBtn').addEventListener('click', downloadReceiptAsPDF);
+
+        // Existing remove buttons
+        var removeBtns = document.querySelectorAll('.remove-item-btn');
+        removeBtns.forEach(function(btn) {
+            var itemId = btn.getAttribute('data-id');
+            btn.addEventListener('click', function() { removeItem(itemId); });
+        });
+
+        // Existing quantity inputs
+        var qtyInputs = document.querySelectorAll('.item-qty');
+        qtyInputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                updateSubtotal(this.closest('tr'));
+            });
+        });
+
+        // Initial total calculation
+        updateTotal();
+    })();
+</script>
+</body>
+</html>

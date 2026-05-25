@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>View Orders</title>
+</head>
+<body>
+    <div th:fragment="content">
+        <div class="bg-white rounded-lg shadow p-4 md:p-6 mb-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <h1 class="text-2xl font-bold text-gray-800">All Orders</h1>
+            </div>
+        </div>
+        
+        <!-- Success/Error Messages -->
+        <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+            <i class="fas fa-check-circle mr-2"></i> <span th:text="${success}"></span>
+        </div>
+        <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            <i class="fas fa-exclamation-circle mr-2"></i> <span th:text="${error}"></span>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="table-container">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Order ID</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Table</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Waiter</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr th:each="o : ${orders}">
+                            <td class="px-4 py-3 text-sm" th:text="${o.id}"></td>
+                            <td class="px-4 py-3 text-sm" th:text="${o.restaurantTable.tableNumber}"></td>
+                            <td class="px-4 py-3 text-sm" th:text="${o.waiter.fullName}"></td>
+                            <td class="px-4 py-3 text-sm" th:text="${#temporals.format(o.orderTime, 'yyyy-MM-dd HH:mm')}"></td>
+                            <td class="px-4 py-3">
+                                <select th:onchange="'updateOrderStatus(' + ${o.id} + ', this.value)'" 
+                                        class="px-2 py-1 border rounded text-sm w-28">
+                                    <option value="PENDING" th:selected="${o.status == 'PENDING'}">Pending</option>
+                                    <option value="PREPARING" th:selected="${o.status == 'PREPARING'}">Preparing</option>
+                                    <option value="COMPLETED" th:selected="${o.status == 'COMPLETED'}">Completed</option>
+                                    <option value="PAID" th:selected="${o.status == 'PAID'}">Paid</option>
+                                </select>
+                            </td>
+                            <td class="px-4 py-3 text-sm font-semibold">$<span th:text="${o.totalAmount}"></span></td>
+                            <td class="px-4 py-3">
+                                <button th:onclick="'generateReceipt(' + ${o.id} + ')'" class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 text-sm">
+                                    <i class="fas fa-receipt"></i> Receipt
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function generateReceipt(orderId) {
+            fetch('/admin/orders/receipt/' + orderId)
+                .then(response => response.json())
+                .then(data => {
+                    let receiptWindow = window.open('', '_blank', 'width=500,height=600,toolbar=no,scrollbars=yes');
+                    let itemsHtml = '';
+                    if(data.items && data.items.length > 0) {
+                        data.items.forEach(item => {
+                            itemsHtml += `
+                                <div class="item">
+                                    <span>${item.product.name} x ${item.quantity}</span>
+                                    <span>$${(item.product.price * item.quantity).toFixed(2)}</span>
+                                </div>
+                            `;
+                        });
+                    }
+                    
+                    let html = `
+                        <!DOCTYPE html>
+                        <html>
+                        <head>
+                            <title>Receipt #${data.order.id}</title>
+                            <style>
+                                body {
+                                    font-family: 'Courier New', monospace;
+                                    padding: 20px;
+                                    margin: 0;
+                                    background: white;
+                                }
+                                .receipt {
+                                    max-width: 400px;
+                                    margin: 0 auto;
+                                    border: 1px solid #ddd;
+                                    padding: 20px;
+                                    border-radius: 8px;
+                                }
+                                .header {
+                                    text-align: center;
+                                    border-bottom: 2px solid #333;
+                                    padding-bottom: 10px;
+                                    margin-bottom: 20px;
+                                }
+                                .header h2 {
+                                    margin: 0;
+                                    color: #2c3e50;
+                                }
+                                .items {
+                                    margin: 20px 0;
+                                }
+                                .item {
+                                    display: flex;
+                                    justify-content: space-between;
+                                    margin: 8px 0;
+                                }
+                                .total {
+                                    border-top: 2px solid #333;
+                                    padding-top: 10px;
+                                    margin-top: 10px;
+                                    font-weight: bold;
+                                    font-size: 1.2em;
+                                }
+                                .footer {
+                                    text-align: center;
+                                    margin-top: 20px;
+                                    padding-top: 10px;
+                                    border-top: 1px dashed #ddd;
+                                    color: #666;
+                                }
+                                .thankyou {
+                                    text-align: center;
+                                    margin-top: 20px;
+                                    font-weight: bold;
+                                    color: #27ae60;
+                                }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="receipt">
+                                <div class="header">
+                                    <h2>🍕 RESTAURANT NAME</h2>
+                                    <p>123 Main Street, City</p>
+                                    <p>Tel: (555) 123-4567</p>
+                                </div>
+                                <div>
+                                    <p><strong>Order #:</strong> ${data.order.id}</p>
+                                    <p><strong>Date:</strong> ${new Date(data.date).toLocaleString()}</p>
+                                    <p><strong>Table:</strong> ${data.order.restaurantTable?.tableNumber || 'N/A'}</p>
+                                    <p><strong>Waiter:</strong> ${data.order.waiter?.fullName || 'N/A'}</p>
+                                </div>
+                                <div class="items">
+                                    <h3>Order Items:</h3>
+                                    ${itemsHtml || '<p>No items</p>'}
+                                </div>
+                                <div class="total">
+                                    <div class="item">
+                                        <span>TOTAL:</span>
+                                        <span>$${data.order.totalAmount}</span>
+                                    </div>
+                                </div>
+                                <div class="footer">
+                                    <p>Status: ${data.order.status}</p>
+                                    <p>Payment Method: Cash/Card</p>
+                                </div>
+                                <div class="thankyou">
+                                    <p>Thank you for dining with us!</p>
+                                    <p>🌟 Please come again 🌟</p>
+                                </div>
+                            </div>
+                        </body>
+                        </html>
+                    `;
+                    receiptWindow.document.write(html);
+                    receiptWindow.document.close();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error generating receipt');
+                });
+        }
+        
+        function updateOrderStatus(orderId, status) {
+            fetch('/admin/orders/update-status/' + orderId + '?status=' + status, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            }).then(response => {
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('Error updating order status');
+                }
+            }).catch(error => {
+                console.error('Error:', error);
+                alert('Error updating order status');
+            });
+        }
+    </script>
+</body>
+</html>

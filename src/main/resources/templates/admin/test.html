@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Test</title>
+</head>
+<body>
+    <div th:fragment="content">
+        <button onclick="testFunction()">Click Me</button>
+        <div id="result"></div>
+    </div>
+    
+    <script>
+        function testFunction() {
+            document.getElementById('result').innerHTML = 'Button works!';
+            alert('Button clicked!');
+        }
+    </script>
+</body>
+</html>

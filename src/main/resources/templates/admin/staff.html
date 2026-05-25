@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Staff</title>
+</head>
+<body>
+    <div th:fragment="content">
+        <div class="bg-white rounded-lg shadow p-4 md:p-6 mb-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <h1 class="text-2xl font-bold text-gray-800">Manage Staff</h1>
+                <button onclick="openAddStaffModal()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition flex items-center gap-2">
+                    <i class="fas fa-plus"></i> Add New Staff
+                </button>
+            </div>
+        </div>
+        
+        <!-- Success/Error Messages -->
+        <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+            <i class="fas fa-check-circle mr-2"></i> <span th:text="${success}"></span>
+        </div>
+        <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            <i class="fas fa-exclamation-circle mr-2"></i> <span th:text="${error}"></span>
+        </div>
+        
+        <!-- Staff List -->
+        <div class="bg-white rounded-lg shadow overflow-hidden mb-8">
+            <div class="table-container">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Username</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Full Name</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr th:each="s : ${staff}">
+                            <td class="px-4 py-3 text-sm" th:text="${s.id}"></td>
+                            <td class="px-4 py-3 text-sm" th:text="${s.username}"></td>
+                            <td class="px-4 py-3 text-sm" th:text="${s.fullName}"></td>
+                            <td class="px-4 py-3 text-sm" th:text="${s.email}"></td>
+                            <td class="px-4 py-3">
+                                <span th:class="${s.role == 'ADMIN' ? 'text-purple-600 font-semibold' : 'text-blue-600'}" 
+                                      th:text="${s.role}" class="text-sm"></span>
+                            </td>
+                            <td class="px-4 py-3 space-x-2">
+                                <button th:onclick="'editStaff(' + ${s.id} + ')'" class="text-blue-600 hover:text-blue-900 text-sm">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <a th:unless="${s.role == 'ADMIN'}" 
+                                   th:href="@{/admin/staff/delete/{id}(id=${s.id})}" 
+                                   class="text-red-600 hover:text-red-900 text-sm" 
+                                   onclick="return confirm('Delete this staff member?')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                                <span th:if="${s.role == 'ADMIN'}" class="text-gray-400 text-sm">Cannot delete</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Staff Modal -->
+        <div id="staffModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+            <div style="background:white; padding:20px; border-radius:8px; width:400px; max-width:90%;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 id="staffModalTitle" style="margin:0;">Add New Staff</h3>
+                    <button onclick="closeStaffModal()" style="background:none; border:none; font-size:24px; cursor:pointer;">&times;</button>
+                </div>
+                <form id="staffForm" method="post">
+                    <input type="hidden" id="staffId" name="id">
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px;">Username:</label>
+                        <input type="text" id="staffUsername" name="username" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;" required>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px;">Password:</label>
+                        <input type="password" id="staffPassword" name="password" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;" required>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px;">Full Name:</label>
+                        <input type="text" id="staffFullName" name="fullName" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px;">Email:</label>
+                        <input type="email" id="staffEmail" name="email" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button type="button" onclick="closeStaffModal()" style="background:#6c757d; color:white; padding:8px 15px; border:none; border-radius:4px;">Cancel</button>
+                        <button type="submit" style="background:#007bff; color:white; padding:8px 15px; border:none; border-radius:4px;">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Table Assignment Section -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Assign Tables to Waiters</h2>
+            <form method="post" th:action="@{/admin/staff/assign-tables}">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2">Select Waiter</label>
+                        <select name="waiterId" class="w-full px-3 py-2 border rounded" required>
+                            <option value="">-- Select Waiter --</option>
+                            <option th:each="s : ${staff}" th:if="${s.role == 'WAITER'}" th:value="${s.id}" th:text="${s.fullName + ' (' + s.username + ')'}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Assign Tables (Ctrl+Click for multiple)</label>
+                        <select name="tableIds" multiple class="w-full px-3 py-2 border rounded h-32">
+                            <option th:each="t : ${tables}" th:value="${t.id}" th:text="'Table ' + ${t.tableNumber} + ' (Capacity: ' + ${t.capacity} + ')'"></option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Hold Ctrl (Windows) or Cmd (Mac) to select multiple tables</p>
+                    </div>
+                </div>
+                <button type="submit" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition">
+                    <i class="fas fa-link"></i> Assign Tables
+                </button>
+            </form>
+            
+            <h3 class="font-bold text-gray-800 mt-6 mb-2">Current Table Assignments</h3>
+            <div class="table-container">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left">Waiter</th>
+                            <th class="px-4 py-2 text-left">Assigned Table</th>
+                            <th class="px-4 py-2 text-left">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="a : ${assignments}">
+                            <td class="px-4 py-2" th:text="${a.waiter.fullName}"></td>
+                            <td class="px-4 py-2">Table <span th:text="${a.table.tableNumber}"></span> (Capacity: <span th:text="${a.table.capacity}"></span>)</td>
+                            <td class="px-4 py-2">
+                                <a th:href="@{/admin/staff/unassign/{id}(id=${a.id})}" class="text-red-600 text-sm hover:text-red-800" onclick="return confirm('Remove this assignment?')">
+                                    <i class="fas fa-unlink"></i> Remove
+                                </a>
+                            </td>
+                        </tr>
+                        <tr th:if="${assignments.isEmpty()}">
+                            <td colspan="3" class="text-center text-gray-500 py-4">No table assignments yet. Use the form above to assign tables to waiters.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Staff CRUD Functions
+        function openAddStaffModal() {
+            console.log('openAddStaffModal called');
+            var modal = document.getElementById('staffModal');
+            if (modal) {
+                document.getElementById('staffModalTitle').innerText = 'Add New Staff';
+                document.getElementById('staffForm').action = '/admin/staff/save';
+                document.getElementById('staffForm').method = 'post';
+                document.getElementById('staffId').value = '';
+                document.getElementById('staffUsername').value = '';
+                document.getElementById('staffUsername').disabled = false;
+                document.getElementById('staffPassword').value = '';
+                document.getElementById('staffPassword').required = true;
+                document.getElementById('staffFullName').value = '';
+                document.getElementById('staffEmail').value = '';
+                modal.style.display = 'flex';
+            } else {
+                console.error('staffModal not found');
+            }
+        }
+        
+        function editStaff(id) {
+            console.log('editStaff called for id: ' + id);
+            var modal = document.getElementById('staffModal');
+            if (modal) {
+                fetch('/admin/staff/edit/' + id)
+                    .then(response => response.json())
+                    .then(staff => {
+                        document.getElementById('staffModalTitle').innerText = 'Edit Staff';
+                        document.getElementById('staffForm').action = '/admin/staff/update/' + id;
+                        document.getElementById('staffForm').method = 'post';
+                        document.getElementById('staffId').value = staff.id;
+                        document.getElementById('staffUsername').value = staff.username;
+                        document.getElementById('staffUsername').disabled = true;
+                        document.getElementById('staffPassword').value = '';
+                        document.getElementById('staffPassword').required = false;
+                        document.getElementById('staffFullName').value = staff.fullName || '';
+                        document.getElementById('staffEmail').value = staff.email || '';
+                        modal.style.display = 'flex';
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+        
+        function closeStaffModal() {
+            var modal = document.getElementById('staffModal');
+            if (modal) {
+                modal.style.display = 'none';
+                document.getElementById('staffUsername').disabled = false;
+                document.getElementById('staffPassword').required = true;
+            }
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            var modal = document.getElementById('staffModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

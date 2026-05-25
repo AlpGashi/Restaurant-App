@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Restaurant Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        
+        @media (min-width: 640px) {
+            .main-container {
+                padding: 2rem;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .main-container {
+                padding: 2rem 2.5rem;
+            }
+        }
+        
+        .content-wrapper {
+            margin-top: 1rem;
+        }
+        
+        nav .main-container {
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+        
+        .stat-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border-radius: 0.5rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Dark mode styles */
+        body.dark-mode {
+            background-color: #1a1a2e;
+        }
+        body.dark-mode .bg-white {
+            background-color: #16213e !important;
+            color: #ffffff !important;
+        }
+        body.dark-mode .bg-gray-100 {
+            background-color: #0f3460 !important;
+        }
+        body.dark-mode .bg-gray-50 {
+            background-color: #1a1a2e !important;
+        }
+        body.dark-mode .text-gray-800, 
+        body.dark-mode .text-gray-700,
+        body.dark-mode h1, 
+        body.dark-mode h2, 
+        body.dark-mode h3 {
+            color: #ffffff !important;
+        }
+        body.dark-mode .text-gray-600, 
+        body.dark-mode .text-gray-500 {
+            color: #cccccc !important;
+        }
+        body.dark-mode .border, 
+        body.dark-mode .border-gray-200 {
+            border-color: #2c3e50 !important;
+        }
+        body.dark-mode table td {
+            color: #dddddd !important;
+        }
+        body.dark-mode table th {
+            color: #ffffff !important;
+            background-color: #0f3460 !important;
+        }
+        body.dark-mode .bg-green-100 {
+            background-color: #1a3a2a !important;
+            color: #90EE90 !important;
+        }
+        body.dark-mode .bg-red-100 {
+            background-color: #3a1a1a !important;
+            color: #FF9999 !important;
+        }
+        body.dark-mode nav {
+            background-color: #16213e !important;
+        }
+        body.dark-mode .bg-gray-200 {
+            background-color: #2c3e50 !important;
+        }
+        body.dark-mode select, 
+        body.dark-mode input, 
+        body.dark-mode textarea {
+            background-color: #2c3e50 !important;
+            color: #ffffff !important;
+            border-color: #4a5568 !important;
+        }
+        body.dark-mode #productModal > div,
+        body.dark-mode #tableModal > div,
+        body.dark-mode #staffModal > div {
+            background-color: #16213e !important;
+            color: #ffffff !important;
+        }
+        
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 transition-all">
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="main-container">
+            <div class="flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-utensils text-2xl text-blue-500"></i>
+                    <span class="font-bold text-xl text-gray-800">Restaurant Manager</span>
+                </div>
+                <div class="flex items-center space-x-3 flex-wrap gap-2">
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-lg bg-gray-200 hover:bg-gray-300 transition">
+                        <i class="fas fa-moon text-gray-700"></i>
+                    </button>
+                    <a href="/admin/dashboard" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded transition">
+                        <i class="fas fa-chart-line"></i> Dashboard
+                    </a>
+                    <a href="/admin/tables" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded transition">
+                        <i class="fas fa-chair"></i> Tables
+                    </a>
+                    <a href="/admin/products" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded transition">
+                        <i class="fas fa-utensils"></i> Products
+                    </a>
+                    <a href="/admin/staff" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded transition">
+                        <i class="fas fa-users"></i> Staff
+                    </a>
+                    <a href="/admin/orders" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded transition">
+                        <i class="fas fa-receipt"></i> Orders
+                    </a>
+                    <span class="text-gray-600">Welcome, <span th:text="${#authentication.name}" class="font-semibold"></span></span>
+                    <form th:action="@{/logout}" method="post" class="inline">
+                        <button type="submit" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="main-container">
+        <div class="content-wrapper">
+            <div th:replace="${view} :: content"></div>
+        </div>
+    </div>
+    
+    <script>
+        // Dark mode function
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        }
+        
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+        
+        // ========== TABLE FUNCTIONS ==========
+        function openAddModal() {
+            console.log('openAddModal called');
+            var modal = document.getElementById('tableModal');
+            if (modal) {
+                var titleEl = document.getElementById('modalTitle');
+                if (titleEl) titleEl.innerText = 'Add New Table';
+                
+                var form = document.getElementById('tableForm');
+                if (form) form.action = '/admin/tables/save';
+                
+                var idField = document.getElementById('tableId');
+                if (idField) idField.value = '';
+                
+                var numberField = document.getElementById('tableNumber');
+                if (numberField) numberField.value = '';
+                
+                var capacityField = document.getElementById('capacity');
+                if (capacityField) capacityField.value = '';
+                
+                var statusField = document.getElementById('status');
+                if (statusField) statusField.value = 'AVAILABLE';
+                
+                modal.style.display = 'flex';
+            } else {
+                console.log('tableModal not found on this page');
+            }
+        }
+        
+        function editTable(id) {
+            console.log('editTable called for id: ' + id);
+            var modal = document.getElementById('tableModal');
+            if (modal) {
+                fetch('/admin/tables/edit/' + id)
+                    .then(response => response.json())
+                    .then(table => {
+                        var titleEl = document.getElementById('modalTitle');
+                        if (titleEl) titleEl.innerText = 'Edit Table';
+                        
+                        var form = document.getElementById('tableForm');
+                        if (form) form.action = '/admin/tables/update/' + id;
+                        
+                        var idField = document.getElementById('tableId');
+                        if (idField) idField.value = table.id;
+                        
+                        var numberField = document.getElementById('tableNumber');
+                        if (numberField) numberField.value = table.tableNumber;
+                        
+                        var capacityField = document.getElementById('capacity');
+                        if (capacityField) capacityField.value = table.capacity;
+                        
+                        var statusField = document.getElementById('status');
+                        if (statusField) statusField.value = table.status;
+                        
+                        modal.style.display = 'flex';
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+        
+        function closeModal() {
+            var modal = document.getElementById('tableModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // ========== PRODUCT FUNCTIONS ==========
+        function openAddProductModal() {
+            console.log('openAddProductModal called');
+            var modal = document.getElementById('productModal');
+            if (modal) {
+                var titleEl = document.getElementById('productModalTitle');
+                if (titleEl) titleEl.innerText = 'Add New Product';
+                
+                var form = document.getElementById('productForm');
+                if (form) form.action = '/admin/products/save';
+                
+                var idField = document.getElementById('productId');
+                if (idField) idField.value = '';
+                
+                var nameField = document.getElementById('productName');
+                if (nameField) nameField.value = '';
+                
+                var categoryField = document.getElementById('productCategory');
+                if (categoryField) categoryField.value = 'APPETIZER';
+                
+                var priceField = document.getElementById('productPrice');
+                if (priceField) priceField.value = '';
+                
+                var descField = document.getElementById('productDescription');
+                if (descField) descField.value = '';
+                
+                modal.style.display = 'flex';
+            } else {
+                console.error('productModal not found on this page');
+            }
+        }
+        
+        function editProduct(id) {
+            console.log('editProduct called for id: ' + id);
+            var modal = document.getElementById('productModal');
+            if (modal) {
+                fetch('/admin/products/edit/' + id)
+                    .then(response => response.json())
+                    .then(product => {
+                        var titleEl = document.getElementById('productModalTitle');
+                        if (titleEl) titleEl.innerText = 'Edit Product';
+                        
+                        var form = document.getElementById('productForm');
+                        if (form) form.action = '/admin/products/update/' + id;
+                        
+                        var idField = document.getElementById('productId');
+                        if (idField) idField.value = product.id;
+                        
+                        var nameField = document.getElementById('productName');
+                        if (nameField) nameField.value = product.name;
+                        
+                        var categoryField = document.getElementById('productCategory');
+                        if (categoryField) categoryField.value = product.category;
+                        
+                        var priceField = document.getElementById('productPrice');
+                        if (priceField) priceField.value = product.price;
+                        
+                        var descField = document.getElementById('productDescription');
+                        if (descField) descField.value = product.description;
+                        
+                        modal.style.display = 'flex';
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+        
+        function closeProductModal() {
+            var modal = document.getElementById('productModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // ========== STAFF FUNCTIONS ==========
+        function openAddStaffModal() {
+            console.log('openAddStaffModal called');
+            var modal = document.getElementById('staffModal');
+            if (modal) {
+                var titleEl = document.getElementById('staffModalTitle');
+                if (titleEl) titleEl.innerText = 'Add New Staff';
+                
+                var form = document.getElementById('staffForm');
+                if (form) form.action = '/admin/staff/save';
+                
+                var idField = document.getElementById('staffId');
+                if (idField) idField.value = '';
+                
+                var usernameField = document.getElementById('staffUsername');
+                if (usernameField) {
+                    usernameField.value = '';
+                    usernameField.disabled = false;
+                }
+                
+                var passwordField = document.getElementById('staffPassword');
+                if (passwordField) passwordField.value = '';
+                
+                var fullNameField = document.getElementById('staffFullName');
+                if (fullNameField) fullNameField.value = '';
+                
+                var emailField = document.getElementById('staffEmail');
+                if (emailField) emailField.value = '';
+                
+                modal.style.display = 'flex';
+            } else {
+                console.error('staffModal not found on this page');
+            }
+        }
+        
+        function editStaff(id) {
+            console.log('editStaff called for id: ' + id);
+            var modal = document.getElementById('staffModal');
+            if (modal) {
+                fetch('/admin/staff/edit/' + id)
+                    .then(response => response.json())
+                    .then(staff => {
+                        var titleEl = document.getElementById('staffModalTitle');
+                        if (titleEl) titleEl.innerText = 'Edit Staff';
+                        
+                        var form = document.getElementById('staffForm');
+                        if (form) form.action = '/admin/staff/update/' + id;
+                        
+                        var idField = document.getElementById('staffId');
+                        if (idField) idField.value = staff.id;
+                        
+                        var usernameField = document.getElementById('staffUsername');
+                        if (usernameField) {
+                            usernameField.value = staff.username;
+                            usernameField.disabled = true;
+                        }
+                        
+                        var passwordField = document.getElementById('staffPassword');
+                        if (passwordField) passwordField.value = '';
+                        
+                        var fullNameField = document.getElementById('staffFullName');
+                        if (fullNameField) fullNameField.value = staff.fullName || '';
+                        
+                        var emailField = document.getElementById('staffEmail');
+                        if (emailField) emailField.value = staff.email || '';
+                        
+                        modal.style.display = 'flex';
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+        
+        function closeStaffModal() {
+            var modal = document.getElementById('staffModal');
+            if (modal) {
+                modal.style.display = 'none';
+                var usernameField = document.getElementById('staffUsername');
+                if (usernameField) usernameField.disabled = false;
+            }
+        }
+        
+        // ========== ORDER FUNCTIONS ==========
+        function generateReceipt(orderId) {
+            fetch('/admin/orders/receipt/' + orderId)
+                .then(response => response.json())
+                .then(data => {
+                    let receiptWindow = window.open('', '_blank', 'width=500,height=600');
+                    let itemsHtml = '';
+                    if(data.items && data.items.length > 0) {
+                        data.items.forEach(item => {
+                            itemsHtml += `<div class="item"><span>${item.product.name} x ${item.quantity}</span><span>$${(item.product.price * item.quantity).toFixed(2)}</span></div>`;
+                        });
+                    }
+                    let html = `<!DOCTYPE html><html><head><title>Receipt</title><style>body{font-family:monospace;padding:20px}.receipt{max-width:400px;margin:0 auto;border:1px solid #ddd;padding:20px}.header{text-align:center;border-bottom:2px solid #333}.item{display:flex;justify-content:space-between;margin:8px 0}.total{border-top:2px solid #333;padding-top:10px;font-weight:bold}</style></head><body><div class="receipt"><div class="header"><h2>RESTAURANT RECEIPT</h2></div><p><strong>Order #:</strong> ${data.order.id}</p><p><strong>Date:</strong> ${new Date(data.date).toLocaleString()}</p><p><strong>Table:</strong> ${data.order.restaurantTable?.tableNumber || 'N/A'}</p><p><strong>Waiter:</strong> ${data.order.waiter?.fullName || 'N/A'}</p><div class="items"><h3>Items:</h3>${itemsHtml || '<p>No items</p>'}</div><div class="total"><div class="item"><span>TOTAL:</span><span>$${data.order.totalAmount}</span></div></div><div class="header"><p>Thank you for dining with us!</p></div></div></body></html>`;
+                    receiptWindow.document.write(html);
+                    receiptWindow.document.close();
+                })
+                .catch(error => alert('Error generating receipt'));
+        }
+        
+        function updateOrderStatus(orderId, status) {
+            fetch('/admin/orders/update-status/' + orderId + '?status=' + status, { method: 'POST' })
+                .then(() => location.reload())
+                .catch(error => alert('Error updating status'));
+        }
+        
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            var tableModal = document.getElementById('tableModal');
+            if (event.target == tableModal) {
+                tableModal.style.display = 'none';
+            }
+            var productModal = document.getElementById('productModal');
+            if (event.target == productModal) {
+                productModal.style.display = 'none';
+            }
+            var staffModal = document.getElementById('staffModal');
+            if (event.target == staffModal) {
+                staffModal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

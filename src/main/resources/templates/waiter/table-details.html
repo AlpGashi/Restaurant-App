@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Table Details</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+<div th:fragment="content">
+    <div class="mb-4">
+        <a href="/waiter/dashboard" class="text-blue-600 hover:text-blue-800">&larr; Back to Dashboard</a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">Table <span th:text="${table.tableNumber}"></span></h1>
+        <p class="text-gray-600">Capacity: <span th:text="${table.capacity}"></span> seats | Status: <span th:text="${table.status}"></span></p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Orders for this Table</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full">
+                <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-2">Order ID</th>
+                    <th class="px-4 py-2">Customer</th>
+                    <th class="px-4 py-2">Time</th>
+                    <th class="px-4 py-2">Status</th>
+                    <th class="px-4 py-2">Total</th>
+                    <th class="px-4 py-2">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="order : ${orders}">
+                    <td class="px-4 py-2" th:text="${order.id}"></td>
+                    <td class="px-4 py-2" th:text="${order.customerName}"></td>
+                    <td class="px-4 py-2" th:text="${#temporals.format(order.orderTime, 'yyyy-MM-dd HH:mm')}"></td>
+                    <td class="px-4 py-2" th:text="${order.status}"></td>
+                    <td class="px-4 py-2">$<span th:text="${order.totalAmount}"></span></td>
+                    <td class="px-4 py-2">
+                        <a th:href="@{/waiter/orders/{id}(id=${order.id})}" class="text-blue-600">View Details</a>
+                        <button type="button" class="generate-receipt-btn text-green-600 ml-2" th:data-order-id="${order.id}">Receipt</button>
+                    </td>
+                </tr>
+                <tr th:if="${orders.isEmpty()}">
+                    <td colspan="6" class="text-center text-gray-500 py-4">No orders for this table.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script th:inline="none">
+    // Generate receipt (same as on dashboard)
+    (function() {
+        function generateReceipt(orderId) {
+            fetch('/waiter/orders/receipt/' + orderId)
+                .then(response => response.json())
+                .then(data => {
+                    var itemsHtml = '';
+                    if (data.items && data.items.length) {
+                        for (var i = 0; i < data.items.length; i++) {
+                            var item = data.items[i];
+                            itemsHtml += '<div style="display:flex; justify-content:space-between;">' +
+                                '<span>' + item.product.name + ' x ' + item.quantity + '</span>' +
+                                '<span>$' + (item.product.price * item.quantity).toFixed(2) + '</span></div>';
+                        }
+                    }
+                    var w = window.open('', '_blank', 'width=400,height=500');
+                    w.document.write('<!DOCTYPE html><html><head><title>Receipt</title><style>body{font-family:monospace;padding:20px}</style></head><body>' +
+                        '<h2>RESTAURANT RECEIPT</h2><p>Order #: ' + data.order.id + '</p>' +
+                        '<p>Customer: ' + (data.order.customerName || 'Walk-in') + '</p>' +
+                        '<p>Table: ' + (data.order.restaurantTable ? data.order.restaurantTable.tableNumber : 'N/A') + '</p>' +
+                        '<hr>' + itemsHtml + '<hr><h3>Total: $' + data.order.totalAmount + '</h3>' +
+                        '<p>Thank you!</p></body></html>');
+                    w.document.close();
+                })
+                .catch(error => alert('Error generating receipt'));
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var receiptBtns = document.querySelectorAll('.generate-receipt-btn');
+            for (var i = 0; i < receiptBtns.length; i++) {
+                receiptBtns[i].addEventListener('click', function() {
+                    var orderId = this.getAttribute('data-order-id');
+                    if (orderId) generateReceipt(orderId);
+                });
+            }
+        });
+    })();
+</script>
+</body>
+</html>
